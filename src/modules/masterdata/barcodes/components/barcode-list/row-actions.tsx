@@ -1,0 +1,90 @@
+import { EditBarcodeSheet } from "../barcode-actions/dialogs/edit-barcode-sheet"
+import { DeleteBarcodeDialog } from "../barcode-actions/dialogs/delete-barcode-dialog"
+import { useIntegrateBarcodeById } from "../../hooks/useIntegrateBarcodeById"
+import { BarcodeSummaryResponse } from "../../types/BarcodeSummaryResponse"
+import ErrorToast from "@/components/error-toast"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { DeleteButtonContent } from "@/shared/buttons/contents/delete-button-content"
+import { EditButtonContent } from "@/shared/buttons/contents/edit-button-content"
+import { useMenuActionState } from "@/shared/hooks/useMenuActionState"
+import { DotsHorizontalIcon } from "@radix-ui/react-icons"
+import { RefreshCw } from "lucide-react"
+
+interface IProps {
+  barcode: BarcodeSummaryResponse
+  onChanged: () => void
+}
+
+export function RowActions({ barcode, onChanged }: IProps) {
+  const { isPending: isIntegrating, mutateAsync } = useIntegrateBarcodeById(barcode.id)
+
+  const {
+    open,
+    pending,
+    handleMenuOpenChange,
+    handleSelect,
+    handleOpenChange,
+    handlePendingChange,
+    handleChange,
+  } = useMenuActionState<"edit" | "delete">({ onChange: onChanged })
+
+  async function onIntegrateById() {
+    try {
+      await mutateAsync()
+      onChanged()
+    } catch (error) {
+      ErrorToast(error)
+    }
+  }
+
+  return (
+    <>
+      <DropdownMenu onOpenChange={handleMenuOpenChange}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" className="flex h-8 w-8 p-0 data-[state=open]:bg-muted">
+            <DotsHorizontalIcon className="h-4 w-4" />
+            <span className="sr-only">Open menu</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-[210px]">
+          <DropdownMenuItem onSelect={() => handleSelect("edit")} disabled={pending.edit}>
+            <EditButtonContent isPending={pending.edit} />
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => handleSelect("delete")} disabled={pending.delete}>
+            <DeleteButtonContent isPending={pending.delete} />
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={onIntegrateById} disabled={isIntegrating}>
+            <RefreshCw className="mr-2 h-4 w-4" />
+            <span>Дахин интеграци хийх</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <EditBarcodeSheet
+        id={barcode.id}
+        open={open.edit}
+        onOpenChange={(v) => handleOpenChange("edit", v)}
+        onPendingChange={(v) => handlePendingChange("edit", v)}
+        onSaved={handleChange}
+      />
+
+      <DeleteBarcodeDialog
+        id={barcode.id}
+        text={barcode.id}
+        open={open.delete}
+        onOpenChange={(v) => handleOpenChange("delete", v)}
+        onPendingChange={(v) => handlePendingChange("delete", v)}
+        onDeleted={handleChange}
+      />
+    </>
+  )
+}

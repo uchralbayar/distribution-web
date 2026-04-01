@@ -1,0 +1,7 @@
+export type ProductSelectorFilter = {
+  searchTerm?: string
+  searchBy: string
+  page: number
+  pageSize: number
+  selectedValue?: string
+}

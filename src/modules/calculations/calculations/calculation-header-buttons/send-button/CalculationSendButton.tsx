@@ -1,0 +1,44 @@
+import useCalculationSend from "./useCalculationSend"
+import ErrorToast from "@/components/error-toast"
+import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/use-toast"
+import { CheckCheck, Loader2 } from "lucide-react"
+import React from "react"
+
+interface IProps {
+  calculationId: string
+  disabled?: boolean | undefined
+  onCalculationChanged: () => void
+}
+
+const CalculationSendButton: React.FC<IProps> = ({ calculationId, disabled, onCalculationChanged }) => {
+  const { isPending: isLoading, mutateAsync } = useCalculationSend(calculationId)
+
+  const handleSubmit = async () => {
+    try {
+      await mutateAsync()
+
+      toast({
+        title: "Амжилттай",
+        description: "Амжилттай хадгаллаа",
+      })
+
+      onCalculationChanged()
+    } catch (error) {
+      ErrorToast(error)
+    }
+  }
+
+  return (
+    <Button onClick={handleSubmit} disabled={disabled || isLoading}>
+      {isLoading ? (
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      ) : (
+        <CheckCheck className="mr-2 h-4 w-4" />
+      )}
+      Нэхэмжлэх илгээх
+    </Button>
+  )
+}
+
+export default CalculationSendButton
